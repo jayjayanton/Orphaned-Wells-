@@ -446,7 +446,7 @@ logger.info(f"X_no_api DataFrame shape after feature engineering and drops: {X_n
 
 # Fallback for calculating distance
 X_raw_for_distance = X.copy()
-logger.info("Developed dataframe to calculate distance to known orphans. This will be used for a leak-safe feature in the basin loop.")
+logger.info("Prepared coordinates for distances to known orphans in the outer training partition.")
 
 logger.info("Completed data loading and initial preprocessing steps.")
 
@@ -595,7 +595,7 @@ for basin_name in unique_basins:
             continue
 
         class_counts_train = y_train_basin.value_counts()
-        if class_counts_train.nunique() < 2:
+        if len(class_counts_train) < 2:
             logger.info(f"Skipping {processed_name}: single-class TRAIN. Counts={class_counts_train.to_dict()}")
             model_performance_metrics[processed_name] = {
                 "status": "skipped_single_class_train",
@@ -634,7 +634,7 @@ for basin_name in unique_basins:
         X_train_model.drop(columns=["Basin_Name"], inplace=True, errors="ignore")
         X_test_model.drop(columns=["Basin_Name"], inplace=True, errors="ignore")
 
-        # 5) Leak-safe distance (TRAIN orphans only) from RAW
+        # 5) Outer-training positives protect the test split. Inner CV currently shares this inventory.
         X_train_raw_basin_tmp = add_distance_to_known_orphans(
             X_train_raw_basin,
             known_orphans_df=known_orphans_train,
