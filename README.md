@@ -95,7 +95,13 @@ The script currently sets XGBoost to `device="cuda"` and expects a compatible GP
 
 Original access to the underlying modeling data is not available at this time. Without the original inventory and compatible package versions, I cannot reproduce the historical metrics or regenerate the model artifacts. The script is included to document my modeling methods, not as a claim that the full research pipeline can currently be rerun independently.
 
-A few implementation details also need review before reuse, including the original missing-value treatment, possible coordinate-based duplicates in nearest-orphan features, the basin single-class guard, and whether preprocessing inside cross-validation folds fully avoids leakage. Those checks matter if this code is adapted to a new dataset.
+### Spatial validation before reuse
+
+The original workflow creates the nearest-orphan reference inventory from positives in the outer 70% training split. It computes distances for each basin before Bayesian search, out-of-fold threshold selection and early stopping. An inner validation well's label can therefore change the distance supplied to neighboring fitting or validation wells. Excluding each well's own identifier still allows this influence through its neighbors. The fixed outer test rows supply no positive labels to that inventory. This distinction limits the interpretation of inner validation and threshold curves. The direction and size of the effect on the archived results are unknown.
+
+For a new run, freeze the outer test set first. Inside each tuning or threshold fold, build one spatial index from the fitting positives and reuse it for fitting and validation transformations. Exclude early-stopping rows from the reference whenever their scores guide training. If the national inventory is retained across basins, remove all withheld well identities from it, including duplicates. Learn imputation values and categorical mappings from the same fitting partition. Cache transformed fold matrices across hyperparameter candidates where memory permits. Verify the boundary by changing a withheld label and checking that every engineered feature stays identical. For deployment to new geographic areas, evaluate a separate geographically grouped holdout.
+
+The archived metrics and figures retain their original provenance. The script's single-class guard now counts represented target classes so a basin with equal positive and negative counts remains eligible. The original missing-value treatment, repeated coordinates, and independently generated fallback category codes also warrant review before a new run.
 
 ## Repository contents
 
